@@ -1,3 +1,6 @@
+if (!globalThis.crypto) {
+    globalThis.crypto = require('crypto').webcrypto;
+}
 const mongoose = require('mongoose');
 require('dotenv').config();
 
