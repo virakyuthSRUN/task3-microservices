@@ -5,10 +5,6 @@ require('dotenv').config();
 
 const app = express();
 
-// NOTE: We deliberately do NOT use express.json() here. Parsing the body would
-// consume the request stream and break proxied POST requests. The JWT lives in
-// the Authorization header, so the gateway never needs the body.
-
 // ---- Service targets ----
 const REGISTRATION_URL = process.env.REGISTRATION_URL || 'http://localhost:5001';
 const AUTH_URL         = process.env.AUTH_URL         || 'http://localhost:5002';
@@ -43,34 +39,24 @@ const requireRole = (role) => (req, res, next) => {
 };
 
 // ---- Public routes (no token required) ----
-// Registration: POST /register  ->  registration service /register
-app.use(createProxyMiddleware({
-    pathFilter: '/register',
+app.use('/register', createProxyMiddleware({
     target: REGISTRATION_URL,
     changeOrigin: true,
 }));
 
-// Login: POST /login  ->  authentication service /login
-app.use(createProxyMiddleware({
-    pathFilter: '/login',
+app.use('/login', createProxyMiddleware({
     target: AUTH_URL,
     changeOrigin: true,
 }));
 
 // ---- Protected, role-based routes ----
-// Student APIs: require a valid token with role 'student'
-app.use('/student', authenticate, requireRole('student'));
-app.use(createProxyMiddleware({
-    pathFilter: '/student',
+app.use('/student', authenticate, requireRole('student'), createProxyMiddleware({
     target: STUDENT_URL,
     changeOrigin: true,
     pathRewrite: { '^/student': '' },
 }));
 
-// Teacher APIs: require a valid token with role 'teacher'
-app.use('/teacher', authenticate, requireRole('teacher'));
-app.use(createProxyMiddleware({
-    pathFilter: '/teacher',
+app.use('/teacher', authenticate, requireRole('teacher'), createProxyMiddleware({
     target: TEACHER_URL,
     changeOrigin: true,
     pathRewrite: { '^/teacher': '' },
